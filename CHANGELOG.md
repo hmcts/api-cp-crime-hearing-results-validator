@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- Optional `caseMarkers` (array of case marker type codes, e.g. `DV`) added to `OffenceDto`, alongside `caseUrn`; used by the DR-DV-018 Domestic Violence / FODA warning (CRA-383)
 - Optional `dateOfBirth` field added to `DefendantDto`, to be populated once callers are updated to provide it
 - Optional `isCivil` boolean field added to `OffenceDto`, indicating whether the offence is a civil offence
 
