@@ -316,6 +316,15 @@ components:
         caseUrn:
           type: string
           description: Case URN (prosecution case reference) for identifying which case this offence belongs to
+        caseMarkers:
+          type: array
+          items:
+            type: string
+          description: >-
+            Case marker type codes (referencedata.case-markers.v2 markerTypeCode, e.g. DV for
+            Domestic Violence) held on the prosecution case identified by caseUrn. Markers are
+            case-level; every offence on the same case carries the same list. Absent or empty
+            means the case has no markers. Used by DR-DV-018.
         hasExistingCtlRecord:
           type: boolean
           description: >-

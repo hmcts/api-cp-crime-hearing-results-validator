@@ -2,6 +2,7 @@ package uk.gov.hmcts.cp.config;
 
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 import uk.gov.hmcts.cp.openapi.api.RootApi;
 import uk.gov.hmcts.cp.openapi.api.ValidationApi;
 import uk.gov.hmcts.cp.openapi.api.ValidationRulesApi;
@@ -22,6 +23,7 @@ import uk.gov.hmcts.cp.openapi.model.ValidationIssue;
 
 import java.lang.reflect.Field;
 import java.time.Instant;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -132,13 +134,79 @@ class OpenApiObjectsTest {
     void generated_offence_dto_should_have_expected_fields() {
         assertThat(OffenceDto.class).hasDeclaredFields(
                 "offenceId", "offenceCode", "offenceTitle", "hasActiveElectronicMonitoring", "orderIndex", "caseUrn",
-                "hasExistingCtlRecord", "isConvicted", "isCivil", "bailStatus"
+                "caseMarkers", "hasExistingCtlRecord", "isConvicted", "isCivil", "bailStatus"
         );
     }
 
     @Test
     void generated_offence_dto_is_civil_should_be_boolean() throws Exception {
         assertThat(OffenceDto.class.getDeclaredField("isCivil").getType()).isEqualTo(Boolean.class);
+    }
+
+    @Test
+    void generated_offence_dto_case_markers_should_be_list_of_strings() throws Exception {
+        Field caseMarkersField = OffenceDto.class.getDeclaredField("caseMarkers");
+        assertThat(caseMarkersField.getType()).isEqualTo(List.class);
+        assertThat(caseMarkersField.getGenericType().getTypeName()).isEqualTo("java.util.List<java.lang.String>");
+    }
+
+    @Test
+    void generated_offence_dto_case_markers_should_default_to_empty_list() {
+        assertThat(new OffenceDto().getCaseMarkers()).isNotNull().isEmpty();
+        assertThat(OffenceDto.builder().build().getCaseMarkers()).isNotNull().isEmpty();
+    }
+
+    @Test
+    void generated_offence_dto_case_markers_should_accept_null() {
+        OffenceDto offence = OffenceDto.builder().caseMarkers(null).build();
+        assertThat(offence.getCaseMarkers()).isNull();
+
+        offence.addCaseMarkersItem("DV");
+        assertThat(offence.getCaseMarkers()).containsExactly("DV");
+    }
+
+    @Test
+    void generated_offence_dto_case_markers_should_accept_empty_list() {
+        OffenceDto offence = OffenceDto.builder().caseMarkers(List.of()).build();
+        assertThat(offence.getCaseMarkers()).isNotNull().isEmpty();
+    }
+
+    @Test
+    void generated_offence_dto_case_markers_should_accept_single_item() {
+        OffenceDto offence = OffenceDto.builder().caseMarkers(List.of("DV")).build();
+        assertThat(offence.getCaseMarkers()).containsExactly("DV");
+
+        assertThat(new OffenceDto().addCaseMarkersItem("DV").getCaseMarkers()).containsExactly("DV");
+    }
+
+    @Test
+    void generated_offence_dto_case_markers_should_accept_multiple_items() {
+        OffenceDto offence = OffenceDto.builder().caseMarkers(List.of("DV", "VUL", "HAT")).build();
+        assertThat(offence.getCaseMarkers()).containsExactly("DV", "VUL", "HAT");
+
+        OffenceDto added = new OffenceDto().addCaseMarkersItem("DV").addCaseMarkersItem("VUL").addCaseMarkersItem("HAT");
+        assertThat(added.getCaseMarkers()).containsExactly("DV", "VUL", "HAT");
+    }
+
+    @Test
+    void generated_offence_dto_case_markers_should_deserialise_all_json_variants() {
+        JsonMapper mapper = JsonMapper.builder().build();
+
+        assertThat(mapper.readValue("{\"offenceId\":\"o1\"}", OffenceDto.class).getCaseMarkers())
+                .as("absent caseMarkers")
+                .isNotNull().isEmpty();
+        assertThat(mapper.readValue("{\"caseMarkers\":null}", OffenceDto.class).getCaseMarkers())
+                .as("null caseMarkers")
+                .isNull();
+        assertThat(mapper.readValue("{\"caseMarkers\":[]}", OffenceDto.class).getCaseMarkers())
+                .as("empty caseMarkers")
+                .isEmpty();
+        assertThat(mapper.readValue("{\"caseMarkers\":[\"DV\"]}", OffenceDto.class).getCaseMarkers())
+                .as("single caseMarker")
+                .containsExactly("DV");
+        assertThat(mapper.readValue("{\"caseMarkers\":[\"DV\",\"VUL\",\"HAT\"]}", OffenceDto.class).getCaseMarkers())
+                .as("multiple caseMarkers")
+                .containsExactly("DV", "VUL", "HAT");
     }
 
     @Test
